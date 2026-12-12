@@ -149,7 +149,6 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
     val charges = ObservableField<SpannableString>()
     val oldChargeVisibility = ObservableInt(View.GONE)
     val newChargeVisibility = ObservableInt(View.GONE)
-    val chargerControlVisibility = ObservableBoolean(false)
 
     val subscriptionInfoText = ObservableField<String>()
     val collectionAmountText = ObservableField<String>()
@@ -159,7 +158,6 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
 
     val userCollectionPerInstallmentLabel = ObservableField<String>(ResourceManager.getInstance().getString(R.string.rp_your_collection))
     val userCollectionPerInstallmentText = ObservableField<String>()
-    val bearerCheckBox = ObservableField<Drawable>(ResourceManager.getInstance().getDrawable(R.drawable.rp_ic_checkbox_empty))
     val isPenaltyEnabled = ObservableBoolean()
 
     fun onChargeClick() {
@@ -363,7 +361,6 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
             if(state.isCollectionInfoVerified){
                 couponVisibility.set(state.coupons.isNotEmpty())
                 newChargeVisibility.set(View.VISIBLE)
-                setChargeBearer(state)
                 setNewChargesInfo(state)
             } else {
                 couponVisibility.set(false)
@@ -374,19 +371,6 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
             couponVisibility.set(false)
             oldChargeVisibility.set(View.GONE)
             newChargeVisibility.set(View.GONE)
-        }
-    }
-
-    private fun setChargeBearer(state: MandateAddState){
-        if(state.chargeResponse?.isBearerControlAvailable == true){
-            chargerControlVisibility.set(true)
-            if(state.isCustomerChargeBearer){
-                bearerCheckBox.set(ResourceManager.getInstance().getDrawable(R.drawable.rp_ic_checkbox_filled))
-            }else{
-                bearerCheckBox.set(ResourceManager.getInstance().getDrawable(R.drawable.rp_ic_checkbox_empty))
-            }
-        }else{
-            chargerControlVisibility.set(false)
         }
     }
 
@@ -655,9 +639,4 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
     fun onGeneratePaymentLinkClick() {
         dispatchEvent(MandateAddEvent.CreateMandateNextClick)
     }
-
-    fun onBearerCheckBoxClicked(){
-        dispatchEvent(MandateAddEvent.ChargeBearerChanged)
-    }
-
 }

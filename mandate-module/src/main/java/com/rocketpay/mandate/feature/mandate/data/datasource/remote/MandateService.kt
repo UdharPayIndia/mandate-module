@@ -40,7 +40,7 @@ internal class MandateService {
 
     suspend fun computeCharges(chargeRequestDto: ChargeRequestDto): Outcome<ChargeResponseDto> {
         return NetworkRequestBuilder()
-            .subUrl("/v2/merchant/mandates/compute-charges")
+            .subUrl("/v3/merchant/mandates/compute-charges")
             .body(chargeRequestDto)
             .build()
             .post()
@@ -56,7 +56,7 @@ internal class MandateService {
 
     suspend fun createMandate(createMandateDto: CreateMandateDto): Outcome<MandateDto> {
         return NetworkRequestBuilder()
-            .subUrl("/v2/merchant/mandates")
+            .subUrl("/v3/merchant/mandates")
             .body(createMandateDto)
             .build()
             .post()

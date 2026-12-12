@@ -20,6 +20,7 @@ import com.rocketpay.mandate.common.basemodule.common.presentation.utils.AmountU
 import com.rocketpay.mandate.common.mvistatemachine.contract.AsyncSideEffect
 import com.rocketpay.mandate.common.mvistatemachine.contract.UiSideEffect
 import com.rocketpay.mandate.common.resourcemanager.ResourceManager
+import com.rocketpay.mandate.feature.mandate.data.entities.VariableScheduleData
 import com.rocketpay.mandate.feature.product.domain.entities.ProductWallet
 
 internal data class MandateAddState(
@@ -48,6 +49,7 @@ internal data class MandateAddState(
     val installmentFrequencies: List<ItemDialogBottomSheet> = emptyList(),
     val installments: List<ItemDialogBottomSheet> = emptyList(),
     val isUpiEnable: Boolean = true,
+    val variableScheduleList: List<VariableScheduleData> = emptyList(),
     val upiApplication: UpiApplication = UpiApplication.None,
     val mandate: Mandate? = null,
     val charge: Charge? = null,
@@ -58,7 +60,6 @@ internal data class MandateAddState(
     var isCollectionInfoVerified: Boolean = false,
     var isPaymentInfoVerified: Boolean = false,
     val isCollectionInInstallmentEnabled: Boolean = false,
-    var isCustomerChargeBearer: Boolean = false,
     var coupons: List<Coupon> = emptyList(),
     val selectedCoupon: Coupon? = null,
     val chargeResponse: ChargeResponseDto? = null,
@@ -154,12 +155,12 @@ internal sealed class MandateAddEvent(name: String? = null) : BaseEvent(name) {
         val message: String,
         val viaSms: Boolean
     ) : MandateAddEvent("")
-    object ChargeBearerChanged: MandateAddEvent("")
     data class UpdateMoreDetailsState(val flag: Boolean): MandateAddEvent("")
     data class OpenMandatePreview(val mandate: Mandate): MandateAddEvent("show_mandate_preview_dialog")
     data class ComputeCharges(
-        val amount: Double, val frequency: String, val installments: Int,
-        val chargeBearer: String, val paymentMethod: PaymentMethod): MandateAddEvent()
+        val amount: Double, val frequency: String, val installments: Int?,
+        val variableScheduleData: List<VariableScheduleData>?,
+        val paymentMethod: PaymentMethod): MandateAddEvent()
     data class MandateChargesComputed(val chargeResponse: ChargeResponseDto,
                                       val selectedCoupon: Coupon?, val isCouponSelectedByUser: Boolean) : MandateAddEvent()
     object DismissErrorDialog: MandateAddEvent()
@@ -194,28 +195,20 @@ internal sealed class MandateAddASF : AsyncSideEffect {
     data object LoadProductWallet: MandateAddASF()
 
     data class CreateMandate(
-        val product: String,
         val name: String,
         val number: String,
         val note: String,
         val amount: Double,
         val downPayment: Double,
-        val installments: Int,
+        val installments: Int?,
+        val variableScheduleData: List<VariableScheduleData>?,
         val startDate: Long,
         val frequency: String,
         val paymentMethod: PaymentMethod,
-        val upiId: String,
-        val amountWithoutCharges: Double? = null,
-        val bearer: String? = null,
-        val chargeId: String? = null,
-        val discountId: String? = null,
-        val originalAmount: Double,
         val referenceId: String?,
         val referenceType: String?,
-        val chargeResponse: ChargeResponseDto? = null,
         val financier: String?,
         val isPenaltyEnabled: Boolean,
-        val isPenaltySelected: Boolean,
         val isPenaltyAuto: Boolean,
         val penaltyAmount: Double
     ) : MandateAddASF()
@@ -223,10 +216,17 @@ internal sealed class MandateAddASF : AsyncSideEffect {
     data class ShareOnLinkClick(val messageTemplate: String, val mandate: Mandate, val viaSms: Boolean): MandateAddASF()
     data class OpenMandatePreview(val mandate: Mandate): MandateAddASF()
     data class CheckChargeAndDiscount(
-        val amount: Double, val frequency: String, val installments: Int,
-        val chargeBearer: String, val paymentMethod: PaymentMethod): MandateAddASF()
-    data class ComputeCharges(val amount: Double, val frequency: String, val installments: Int,
-                              val chargeBearer: String, val paymentMethod: PaymentMethod,
+        val amount: Double, val frequency: String, val installments: Int?,
+        val variableScheduleData: List<VariableScheduleData>?,
+        val startDate: Long,
+        val paymentMethod: PaymentMethod
+    ): MandateAddASF()
+    data class ComputeCharges(val amount: Double,
+                              val frequency: String,
+                              val installments: Int?,
+                              val variableScheduleData: List<VariableScheduleData>?,
+                              val startDate: Long,
+                              val paymentMethod: PaymentMethod,
                               val coupon: Coupon?, val isCouponSelectedByUser: Boolean = false,
                               val referenceId: String?, val referenceType: String?) : MandateAddASF()
     data class StartPolling(val mandateId: String): MandateAddASF()

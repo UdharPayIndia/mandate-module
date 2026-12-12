@@ -286,45 +286,6 @@
                 tools:text="@string/rp_kyc_registration" />
         </FrameLayout>
 
-        <androidx.constraintlayout.widget.Barrier
-            android:id="@+id/perBarrier"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:barrierDirection="bottom"
-            app:constraint_referenced_ids="tvPerAmountLabel, tvPerAmount" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rp_size_8"
-            android:background="@color/rp_blue_5"
-            android:foreground="?attr/selectableItemBackground"
-            android:onClick="@{() -> vm.onBearerCheckBoxClicked()}"
-            android:orientation="horizontal"
-            android:padding="@dimen/rp_size_10"
-            android:visibility="@{vm.chargerControlVisibility ? View.VISIBLE : View.GONE}"
-            app:layout_constraintTop_toBottomOf="@+id/perBarrier">
-
-            <TextView
-                android:id="@+id/tvPanLabel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/rp_size_16"
-                android:layout_weight="1"
-                android:gravity="start"
-                android:text="@string/rp_pass_handling_charges_to_customer"
-                android:textAppearance="@style/rp_body_small"
-                android:textColor="@color/rp_grey_3" />
-
-            <ImageView
-                android:layout_width="@dimen/rp_size_16"
-                android:layout_height="@dimen/rp_size_16"
-                android:src="@{vm.bearerCheckBox}"
-                tools:src="@drawable/rp_ic_checkbox_empty" />
-
-        </LinearLayout>
-
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </layout>

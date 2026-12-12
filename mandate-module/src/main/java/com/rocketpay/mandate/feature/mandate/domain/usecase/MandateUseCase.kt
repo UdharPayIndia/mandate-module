@@ -23,7 +23,11 @@ import com.udharpay.core.networkmanager.domain.entities.GenericSuccessResponse
 import com.udharpay.core.networkmanager.domain.entities.Outcome
 import com.rocketpay.mandate.common.basemodule.common.presentation.ext.double
 import com.rocketpay.mandate.common.basemodule.common.presentation.utils.DataValidator
+import com.rocketpay.mandate.common.basemodule.common.presentation.utils.DateUtils
+import com.rocketpay.mandate.feature.mandate.data.entities.ClientMetaData
+import com.rocketpay.mandate.feature.mandate.data.entities.MandateScheduleData
 import com.rocketpay.mandate.feature.mandate.data.entities.PenaltyMetaDto
+import com.rocketpay.mandate.feature.mandate.data.entities.VariableScheduleData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -43,27 +47,27 @@ internal class MandateUseCase internal constructor(
 
     internal suspend fun computeCharges(amount: Double,
                                         frequency: String,
-                                        installments: Int,
-                                        bearer: String,
+                                        installments: Int?,
+                                        variableScheduleData: List<VariableScheduleData>?,
+                                        startDate: String,
                                         paymentMethod: PaymentMethod,
-                                        coupon: Coupon?,
                                         referenceId: String?,
                                         referenceType: String?): Outcome<ChargeResponseDto>{
         return mandateRepository.computeCharges(
             ChargeRequestDto(
-                amount, frequency, installments, bearer, paymentMethod.value, coupon?.id,
-                referenceId, referenceType
+                schedule = MandateScheduleData(
+                    amount = amount,
+                    approvalAmount = amount,
+                    frequency = frequency,
+                    startDate = startDate,
+                    installmentCount = installments,
+                    items = variableScheduleData
+                ),
+                mode =paymentMethod.newValue,
+                referenceId = referenceId,
+                referenceType = referenceType
             )
         )
-    }
-
-    internal suspend fun getCouponList(amount: Double,
-                                       frequency: String,
-                                       installments: Int,
-                                       bearer: String,
-                                       paymentMethod: PaymentMethod): Outcome<List<Coupon>>{
-        return mandateRepository.getCouponList(ChargeRequestDto(amount, frequency, installments, bearer, paymentMethod.value))
-
     }
 
     internal suspend fun createMandate(
@@ -73,42 +77,27 @@ internal class MandateUseCase internal constructor(
         paymentMethod: PaymentMethod,
         description: String,
         frequency: String,
-        installments: Int,
+        installments: Int?,
+        variableScheduleData: List<VariableScheduleData>?,
         startDate: Long,
-        upiId: String,
-        product: String,
-        bearer: String?,
-        chargeId: String?,
-        discountId: String?,
-        amountWithoutCharges: Double?,
-        originalAmount: Double,
         referenceId: String?,
         referenceType: String?,
-        chargeResponseDto: ChargeResponseDto?,
-        penaltyMetaDto: PenaltyMetaDto?,
+        penaltyMetaDto: PenaltyMetaDto
     ): Outcome<Mandate> {
         val customer = CustomerDetail(name, mobileNumber)
-        val paymentDetails = PaymentMethodDetail(paymentMethod, upiId)
         val mandateDom = CreateMandate(
             amount = amount,
-            paymentMethodDetail = paymentDetails,
+            mode = paymentMethod,
             installments = installments,
-            startAt = startDate,
+            variableScheduleData = variableScheduleData,
+            startAt = DateUtils.getDate(startDate, DateUtils.SLASH_DATE_FORMAT),
             frequency = frequency,
             description = description,
             customerDetail = customer,
-            product = product,
-            bearer = bearer,
-            chargeId = chargeId,
-            discountId = discountId,
-            amountWithoutCharges = amountWithoutCharges,
-            originalAmount = originalAmount,
             referenceId = referenceId,
             referenceType = referenceType,
-            meta = MetaData(
-                charges = chargeResponseDto,
-                selfCheckoutDto = null,
-                penaltyMetaDto = penaltyMetaDto,
+            meta = ClientMetaData(
+                penaltyMetaDto = penaltyMetaDto
             )
         )
         return mandateRepository.createMandate(mandateDom)

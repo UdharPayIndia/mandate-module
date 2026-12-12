@@ -1,5 +1,6 @@
 package com.rocketpay.mandate.feature.mandate.presentation.ui.mandateadd.statemachine
 
+import android.icu.util.Calendar
 import com.rocketpay.mandate.R
 import com.rocketpay.mandate.feature.bankaccount.domain.usecase.BankAccountUseCase
 import com.rocketpay.mandate.feature.charge.domain.usecase.ChargeUseCase
@@ -17,11 +18,14 @@ import com.rocketpay.mandate.feature.permission.feature.domain.usecases.Permissi
 import com.udharpay.core.networkmanager.domain.entities.Outcome
 import com.rocketpay.mandate.common.basemodule.common.presentation.bottomsheetselection.ItemDialogBottomSheet
 import com.rocketpay.mandate.common.basemodule.common.presentation.ext.double
+import com.rocketpay.mandate.common.basemodule.common.presentation.ext.int
+import com.rocketpay.mandate.common.basemodule.common.presentation.ext.long
 import com.rocketpay.mandate.common.basemodule.common.presentation.progressdialog.ProgressDialogModel
 import com.rocketpay.mandate.common.basemodule.common.presentation.progressdialog.ProgressDialogStatus
 import com.rocketpay.mandate.common.basemodule.common.presentation.statemachine.BaseAnalyticsHandler
 import com.rocketpay.mandate.common.basemodule.common.presentation.utils.AmountUtils
 import com.rocketpay.mandate.common.basemodule.common.presentation.utils.DataValidator
+import com.rocketpay.mandate.common.basemodule.common.presentation.utils.DateUtils
 import com.rocketpay.mandate.common.basemodule.common.presentation.utils.PhoneUtils
 import com.rocketpay.mandate.common.basemodule.common.presentation.utils.TimeConstant
 import com.rocketpay.mandate.common.mvistatemachine.contract.Next
@@ -30,6 +34,7 @@ import com.rocketpay.mandate.common.mvistatemachine.viewmodel.simple.SimpleState
 import com.rocketpay.mandate.common.resourcemanager.ResourceManager
 import com.rocketpay.mandate.feature.common.domain.CommonUseCase
 import com.rocketpay.mandate.feature.mandate.data.entities.PenaltyMetaDto
+import com.rocketpay.mandate.feature.mandate.data.entities.VariableScheduleData
 import com.rocketpay.mandate.feature.product.domain.entities.ProductTypeEnum
 import com.rocketpay.mandate.feature.product.domain.usecase.ProductUseCase
 import com.rocketpay.mandate.feature.property.domain.usecase.PropertyUseCase
@@ -687,12 +692,10 @@ internal class MandateAddStateMachine(
                                     next(
                                         errorPair.second, MandateAddASF.CheckChargeAndDiscount(
                                             amount = AmountUtils.stringToDouble(errorPair.second.amount),
-                                            frequency = errorPair.second.installmentFrequency!!.value,
-                                            installments = errorPair.second.installment!!,
-                                            chargeBearer = getChargeBearer(
-                                                errorPair.second.chargeResponse,
-                                                errorPair.second.isCustomerChargeBearer
-                                            ),
+                                            frequency = errorPair.second.installmentFrequency!!.newValue,
+                                            installments = errorPair.second.installment,
+                                            variableScheduleData = errorPair.second.variableScheduleList,
+                                            startDate = errorPair.second.startDate!!,
                                             paymentMethod = errorPair.second.paymentMethod ?: PaymentMethod.Upi
                                         )
                                     )
@@ -767,11 +770,12 @@ internal class MandateAddStateMachine(
                     MandateAddASF.ComputeCharges(
                         amount = event.amount,
                         installments = event.installments,
+                        variableScheduleData = event.variableScheduleData,
                         frequency = event.frequency,
                         paymentMethod = event.paymentMethod,
-                        chargeBearer = event.chargeBearer,
                         coupon = state.selectedCoupon,
                         referenceId = state.referenceId,
+                        startDate = state.startDate!!,
                         referenceType = state.referenceType
                     )
                 )
@@ -829,22 +833,6 @@ internal class MandateAddStateMachine(
                 }
             }
 
-            is MandateAddEvent.ChargeBearerChanged -> {
-                state.isCustomerChargeBearer = !state.isCustomerChargeBearer
-                next(
-                    state.copy(chargeResponse = null), MandateAddASF.ComputeCharges(
-                        amount = AmountUtils.stringToDouble(state.amount),
-                        frequency = state.installmentFrequency!!.value,
-                        installments = state.installment!!,
-                        chargeBearer = getChargeBearer(state.chargeResponse, state.isCustomerChargeBearer),
-                        paymentMethod = state.paymentMethod!!,
-                        coupon = state.selectedCoupon,
-                        referenceId = state.referenceId,
-                        referenceType = state.referenceType
-                    )
-                )
-            }
-
             is MandateAddEvent.MandateChargesComputed -> {
                 next(
                     state.copy(chargeResponse = event.chargeResponse),
@@ -877,11 +865,12 @@ internal class MandateAddStateMachine(
                 next(
                     MandateAddASF.ComputeCharges(
                         amount = AmountUtils.stringToDouble(state.amount),
-                        installments = state.installment!!,
-                        frequency = state.installmentFrequency!!.value,
+                        installments = state.installment,
+                        variableScheduleData = state.variableScheduleList,
+                        frequency = state.installmentFrequency!!.newValue,
                         paymentMethod = state.paymentMethod!!,
-                        chargeBearer = getChargeBearer(state.chargeResponse, state.isCustomerChargeBearer),
                         coupon = state.selectedCoupon,
+                        startDate = state.startDate!!,
                         isCouponSelectedByUser = true,
                         referenceId = state.referenceId,
                         referenceType = state.referenceType
@@ -977,49 +966,22 @@ internal class MandateAddStateMachine(
 
     private fun getCreateMandateSideEffect(state: MandateAddState): Next<MandateAddState?, MandateAddASF?, MandateAddUSF?> {
         return if (!state.isMandateCreationInitiated) {
-            val chargeBearer: String?
-            val chargeId: String?
-            val discountId: String?
-            val amount: Double
-            val amountWithoutCharges: Double?
-            if (state.installmentFrequency !is InstallmentFrequency.Adhoc && state.paymentMethod != PaymentMethod.Manual) {
-                chargeBearer = getChargeBearer(state.chargeResponse, state.isCustomerChargeBearer)
-                chargeId = state.chargeResponse?.chargeId
-                discountId = state.chargeResponse?.discountId
-                amount = state.chargeResponse?.amount ?: 0.0
-                amountWithoutCharges = state.chargeResponse?.amountWithoutCharges
-            } else {
-                chargeBearer = null
-                chargeId = null
-                discountId = null
-                amount = AmountUtils.stringToDouble(state.amount)
-                amountWithoutCharges = null
-            }
-
             next(
                 state.copy(isMandateCreationInitiated = true), MandateAddASF.CreateMandate(
-                    state.product.value,
-                    state.name,
-                    state.number,
-                    state.note,
-                    amount,
-                    AmountUtils.stringToDouble(state.downPayment),
-                    state.installment!!,
-                    state.startDate!!,
-                    state.installmentFrequency!!.value,
-                    state.paymentMethod!!,
-                    state.upiId,
-                    amountWithoutCharges,
-                    chargeBearer,
-                    chargeId,
-                    discountId,
-                    AmountUtils.stringToDouble(state.amount),
+                    name = state.name,
+                    number = state.number,
+                    note = state.note,
+                    amount = AmountUtils.stringToDouble(state.amount),
+                    downPayment = AmountUtils.stringToDouble(state.downPayment),
+                    installments = state.installment,
+                    variableScheduleData = null,
+                    startDate = state.startDate!!,
+                    frequency = state.installmentFrequency!!.newValue,
+                    paymentMethod = state.paymentMethod!!,
                     referenceId = state.referenceId,
                     referenceType = state.referenceType,
-                    state.chargeResponse,
                     financier = state.financier,
                     isPenaltyEnabled = state.isPenaltyEnabled,
-                    isPenaltySelected = state.isPenaltySelected,
                     isPenaltyAuto = state.isPenaltyAuto ?: false,
                     penaltyAmount = AmountUtils.stringToDouble(state.penaltyAmount)
                 ), if (state.paymentMethod == PaymentMethod.Manual) {
@@ -1202,7 +1164,7 @@ internal class MandateAddStateMachine(
                         amount = sideEffect.amount,
                         frequency = sideEffect.frequency,
                         installments = sideEffect.installments,
-                        chargeBearer = sideEffect.chargeBearer,
+                        variableScheduleData = sideEffect.variableScheduleData,
                         paymentMethod = sideEffect.paymentMethod
                     )
                 )
@@ -1212,12 +1174,20 @@ internal class MandateAddStateMachine(
                 when (val outcome = mandateUseCase.computeCharges(
                     amount = sideEffect.amount,
                     installments = sideEffect.installments,
-                    frequency = sideEffect.frequency,
+                    variableScheduleData = getComputedVariableSchedule(
+                        userVariableScheduleData = sideEffect.variableScheduleData,
+                        startDate = sideEffect.startDate,
+                        frequency = sideEffect.frequency
+                    ),
+                    frequency = if(!sideEffect.variableScheduleData.isNullOrEmpty()){
+                        InstallmentFrequency.Adhoc.newValue
+                    }else{
+                        sideEffect.frequency
+                    },
                     paymentMethod = sideEffect.paymentMethod,
-                    bearer = sideEffect.chargeBearer,
-                    coupon = sideEffect.coupon,
-                    referenceId = null,
-                    referenceType = null
+                    startDate = DateUtils.getDate(sideEffect.startDate, DateUtils.SLASH_DATE_FORMAT),
+                    referenceId = sideEffect.referenceId,
+                    referenceType = sideEffect.referenceType
                 )) {
                     is Outcome.Error -> {
                         dispatchEvent(MandateAddEvent.MandateChargesFailed(outcome.error))
@@ -1309,32 +1279,28 @@ internal class MandateAddStateMachine(
             description = sideEffect.note,
             amount = sideEffect.amount,
             installments = sideEffect.installments,
+            variableScheduleData = getComputedVariableSchedule(
+                userVariableScheduleData = sideEffect.variableScheduleData,
+                startDate = sideEffect.startDate,
+                frequency = sideEffect.frequency),
             startDate = sideEffect.startDate,
-            frequency = sideEffect.frequency,
-            paymentMethod = sideEffect.paymentMethod,
-            upiId = sideEffect.upiId,
-            product = sideEffect.product,
-            bearer = sideEffect.bearer,
-            chargeId = sideEffect.chargeId,
-            discountId = sideEffect.discountId,
-            amountWithoutCharges = sideEffect.amountWithoutCharges,
-            originalAmount = sideEffect.originalAmount,
-            referenceId =  if(!sideEffect.referenceId.isNullOrEmpty()){
-                sideEffect.referenceId
+            frequency = if(!sideEffect.variableScheduleData.isNullOrEmpty()){
+                InstallmentFrequency.Adhoc.newValue
             }else{
-                null
+                sideEffect.frequency
             },
+            paymentMethod = sideEffect.paymentMethod,
+            referenceId = sideEffect.referenceId,
             referenceType = sideEffect.referenceType,
-            chargeResponseDto = sideEffect.chargeResponse,
             penaltyMetaDto = PenaltyMetaDto(
-                    isEnabled = sideEffect.isPenaltySelected,
-                    isAuto = sideEffect.isPenaltyAuto,
-                    amountInRs = if (sideEffect.isPenaltyAuto) {
-                        sideEffect.penaltyAmount
-                    } else {
-                        null
-                    }
-                )
+                isEnabled = sideEffect.isPenaltyEnabled,
+                isAuto = sideEffect.isPenaltyAuto,
+                amountInRs = if(sideEffect.isPenaltyAuto){
+                    sideEffect.penaltyAmount
+                }else{
+                    null
+                }
+            )
         )) {
             is Outcome.Error -> {
                 dispatchEvent(MandateAddEvent.UnableToGeneratePaymentLink(outcome.error.message.orEmpty()))
@@ -1352,6 +1318,51 @@ internal class MandateAddStateMachine(
     }
 
     companion object {
+        fun getComputedVariableSchedule(
+            userVariableScheduleData: List<VariableScheduleData>?,
+            startDate: Long?,
+            frequency: String?
+        ): ArrayList<VariableScheduleData>? {
+            var variableScheduleList: ArrayList<VariableScheduleData>? = null
+            if(!userVariableScheduleData.isNullOrEmpty()){
+                variableScheduleList = ArrayList()
+                var nextEntryDueDate: Long = startDate.long()
+                var currentDueDate: String = ""
+                userVariableScheduleData.forEachIndexed { index, item ->
+                    val calender = Calendar.getInstance()
+                    calender.timeInMillis = nextEntryDueDate.long()
+                    for(i in 1..item.installmentCount.int()){
+                        currentDueDate = DateUtils.getDate(nextEntryDueDate, DateUtils.SLASH_DATE_FORMAT)
+                        when(frequency){
+                            InstallmentFrequency.Daily.newValue -> {
+                                calender.add(Calendar.DAY_OF_YEAR, 1)
+                            }
+                            InstallmentFrequency.Weekly.newValue -> {
+                                calender.add(Calendar.WEEK_OF_YEAR, 1)
+                            }
+                            InstallmentFrequency.Monthly.newValue -> {
+                                calender.add(Calendar.MONTH, 1)
+                            }
+                            InstallmentFrequency.Yearly.newValue -> {
+                                calender.add(Calendar.YEAR, 1)
+                            }
+                            else -> {
+
+                            }
+                        }
+                        nextEntryDueDate =  calender.timeInMillis
+                        variableScheduleList.add(VariableScheduleData(
+                            installmentAmount = item.installmentAmount,
+                            dueDate = currentDueDate,
+                            installmentCount = null
+                        ))
+                    }
+                }
+            }
+            return variableScheduleList
+        }
+
+
         fun getPaymentMode(
             amount: String,
             installment: Int?,
@@ -1423,14 +1434,6 @@ internal class MandateAddStateMachine(
                     AmountUtils.format(maxPenaltyAmount))
             }else{
                 true to null
-            }
-        }
-
-        fun getChargeBearer(chargeResponseDto: ChargeResponseDto?, isCustomerChargeBearer: Boolean): String {
-            return if (chargeResponseDto?.isBearerControlAvailable == true && isCustomerChargeBearer) {
-                ChargeBearer.Customer.value
-            } else {
-                chargeResponseDto?.chargeBearer ?: ChargeBearer.Both.value
             }
         }
 

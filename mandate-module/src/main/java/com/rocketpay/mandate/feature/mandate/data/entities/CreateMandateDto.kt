@@ -1,48 +1,19 @@
 package com.rocketpay.mandate.feature.mandate.data.entities
 
 import androidx.annotation.Keep
+import androidx.room.Ignore
 import com.google.gson.annotations.SerializedName
 
 @Keep
 internal data class CreateMandateDto(
-	@SerializedName("amount")
-	val amount: Double,
-
-	@SerializedName("payment_details")
-	val paymentDetails: PaymentDetailsDto,
-
-	@SerializedName("installments")
-	val installments: Int,
+	@SerializedName("mode")
+	val mode: String,
 
 	@SerializedName("description")
 	val description: String,
 
-	@SerializedName("start_at")
-	val startAt: Long,
-
 	@SerializedName("customer")
 	val customer: CustomerDto,
-
-	@SerializedName("frequency")
-	val frequency: String,
-
-	@SerializedName("product")
-	val product: String,
-
-	@SerializedName("bearer")
-	val bearer: String?,
-
-	@SerializedName("charge_id")
-	val chargeId: String?,
-
-	@SerializedName("discount_id")
-	val discountId: String?,
-
-	@SerializedName("amount_without_charges")
-	val amountWithoutCharges: Double?,
-
-	@SerializedName("original_amount")
-	val originalAmount: Double?,
 
 	@SerializedName("reference_id")
 	val referenceId: String?,
@@ -50,8 +21,53 @@ internal data class CreateMandateDto(
 	@SerializedName("reference_type")
 	val referenceType: String?,
 
-	@SerializedName("meta")
-	val meta: MetaData?
+	@SerializedName("schedule")
+	val schedule: MandateScheduleData?,
+
+	@SerializedName("client_meta")
+	val meta: ClientMetaData?,
+
+	@SerializedName("time_zone")
+	val timeZone: String = "Asia/Kolkata"
+)
+
+@Keep
+internal class MandateScheduleData(
+	@SerializedName("amount")
+	val amount: Double,
+
+	@SerializedName("approval_amount")
+	var approvalAmount: Double,
+
+	@SerializedName("frequency")
+	val frequency: String,
+
+	@SerializedName("start_date")
+	val startDate: String,
+
+	@SerializedName("installment_count")
+	val installmentCount: Int?,
+
+	@SerializedName("items")
+	val items: List<VariableScheduleData>? = null
+): java.io.Serializable
+
+@Keep
+internal class VariableScheduleData(
+	@SerializedName("due_date")
+	var dueDate: String,
+
+	@SerializedName("installment_amount")
+	var installmentAmount: Double,
+
+	@Ignore
+	@SerializedName("installment_count")
+	val installmentCount: Int? = null
+): java.io.Serializable
+
+@Keep
+internal class ClientMetaData(
+	@SerializedName("penalty_meta") val penaltyMetaDto: PenaltyMetaDto?,
 )
 
 @Keep
@@ -59,10 +75,12 @@ internal class MetaData(
 	@SerializedName("charges") val charges: ChargeResponseDto?,
 	@SerializedName("self_checkout") val selfCheckoutDto: SelfCheckoutDto?,
 	@SerializedName("penalty_meta") val penaltyMetaDto: PenaltyMetaDto?,
+	@SerializedName("sub_state_reason") val subStateReason: String?,
+	@SerializedName("sub_state_timestamp") val subStateTimestamp: Long?
 )
 
 @Keep
-class PenaltyMetaDto(
+internal class PenaltyMetaDto(
 	@SerializedName("enabled") val isEnabled: Boolean?,
 	@SerializedName("is_auto") val isAuto: Boolean?,
 	@SerializedName("amount_in_rs") val amountInRs: Double?
