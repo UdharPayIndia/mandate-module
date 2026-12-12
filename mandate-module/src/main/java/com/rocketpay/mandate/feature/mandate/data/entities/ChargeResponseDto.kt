@@ -10,7 +10,7 @@ internal class ChargeResponseDto(
     @SerializedName("per_installment_amount") val perInstallmentAmount: Double,
     @SerializedName("per_installment_amount_without_charges") val perInstallmentAmountWithoutCharges: Double,
     @SerializedName("charges") val charges: List<ChargeModel>,
-    @SerializedName("per_installment_charges") val perInstallmentCharges: List<ChargeModel>,
+    @SerializedName("per_installment_charges") val perInstallmentCharges: List<ChargeModel>?,
     @SerializedName("charge_id") val chargeId: String,
     @SerializedName("discount_id") val discountId: String,
     @SerializedName("charges_at_mandate_level") val chargesAtMandateLevel: Boolean,

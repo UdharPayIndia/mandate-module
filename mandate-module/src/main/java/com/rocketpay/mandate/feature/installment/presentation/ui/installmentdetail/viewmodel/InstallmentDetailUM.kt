@@ -353,19 +353,19 @@ internal class InstallmentDetailUM(val dispatchEvent: (InstallmentDetailEvent) -
                                 null
                             }
                         }else{
-                            installment.charges.perInstallmentCharges.find { it.type == ChargeBearer.Merchant.value }
+                            installment.charges.perInstallmentCharges?.find { it.type == ChargeBearer.Merchant.value }
                         }
                         chargeAfterDiscount = (perMerchantCharges?.charges ?: 0.0) - (perMerchantCharges?.discount ?: 0.0)
                         userAmountWithoutCustomerCharges = totalAmountWithoutCustomerCharges - chargeAfterDiscount
 
                     }else{
-                        val perCustomerTotalCharges = installment.charges.perInstallmentCharges.find { it.type == ChargeBearer.Customer.value }
+                        val perCustomerTotalCharges = installment.charges.perInstallmentCharges?.find { it.type == ChargeBearer.Customer.value }
                         totalAmountWithoutCustomerCharges = if (perCustomerTotalCharges != null) {
                             installment.charges.perInstallmentAmount - perCustomerTotalCharges.charges + perCustomerTotalCharges.discount
                         } else {
                             installment.charges.perInstallmentAmount
                         }
-                        val perMerchantCharges = installment.charges.perInstallmentCharges.find { it.type == ChargeBearer.Merchant.value }
+                        val perMerchantCharges = installment.charges.perInstallmentCharges?.find { it.type == ChargeBearer.Merchant.value }
                         chargeAfterDiscount = (perMerchantCharges?.charges ?: 0.0) - (perMerchantCharges?.discount ?: 0.0)
                         userAmountWithoutCustomerCharges = totalAmountWithoutCustomerCharges - chargeAfterDiscount
                     }

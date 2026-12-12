@@ -981,7 +981,9 @@ internal class MandateAddStateMachine(
                     referenceId = state.referenceId,
                     referenceType = state.referenceType,
                     financier = state.financier,
-                    isPenaltyEnabled = state.isPenaltyEnabled,
+                    // What the merchant chose for this mandate. state.isPenaltyEnabled only says
+                    // the penalty option is offered at all
+                    isPenaltyEnabled = state.isPenaltySelected,
                     isPenaltyAuto = state.isPenaltyAuto ?: false,
                     penaltyAmount = AmountUtils.stringToDouble(state.penaltyAmount)
                 ), if (state.paymentMethod == PaymentMethod.Manual) {
@@ -1186,7 +1188,8 @@ internal class MandateAddStateMachine(
                     },
                     paymentMethod = sideEffect.paymentMethod,
                     startDate = DateUtils.getDate(sideEffect.startDate, DateUtils.SLASH_DATE_FORMAT),
-                    referenceId = sideEffect.referenceId,
+                    // The host app may open the screen with a blank reference id: send none then
+                    referenceId = sideEffect.referenceId?.takeIf { it.isNotEmpty() },
                     referenceType = sideEffect.referenceType
                 )) {
                     is Outcome.Error -> {
@@ -1290,7 +1293,7 @@ internal class MandateAddStateMachine(
                 sideEffect.frequency
             },
             paymentMethod = sideEffect.paymentMethod,
-            referenceId = sideEffect.referenceId,
+            referenceId = sideEffect.referenceId?.takeIf { it.isNotEmpty() },
             referenceType = sideEffect.referenceType,
             penaltyMetaDto = PenaltyMetaDto(
                 isEnabled = sideEffect.isPenaltyEnabled,

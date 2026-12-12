@@ -424,7 +424,7 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
             }
             collectionAmountText.set(AmountUtils.format(amountWithoutCustomerCharges))
         }else{
-            val perCustomerTotalCharges = chargeResponse.perInstallmentCharges.find { it.type == ChargeBearer.Customer.value }
+            val perCustomerTotalCharges = chargeResponse.perInstallmentCharges?.find { it.type == ChargeBearer.Customer.value }
             val amountWithoutCustomerCharges = if (perCustomerTotalCharges != null) {
                 chargeResponse.perInstallmentAmount - perCustomerTotalCharges.charges + perCustomerTotalCharges.discount
             } else {
@@ -458,7 +458,7 @@ internal class MandateAddUM (private val dispatchEvent: (MandateAddEvent) -> Uni
                 return 0.0
             }
         }else{
-            val perMerchantCharges = chargeResponse.perInstallmentCharges.find { it.type == ChargeBearer.Merchant.value }
+            val perMerchantCharges = chargeResponse.perInstallmentCharges?.find { it.type == ChargeBearer.Merchant.value }
             if(perMerchantCharges != null){
                 val chargeBeforeDiscount = AmountUtils.format(perMerchantCharges.charges)
                 if(perMerchantCharges.discount > 0){
