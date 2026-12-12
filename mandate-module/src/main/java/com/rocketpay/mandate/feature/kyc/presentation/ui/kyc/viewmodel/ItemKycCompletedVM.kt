@@ -81,7 +81,9 @@ internal class ItemKycCompletedVM(
                     titleSubString = ResourceManager.getInstance().getString(R.string.rp_pan_details)
                     var outputString = getOutputString()
                     val panName = kycItem.output.get(KycStateMachine.PAN_NAME_KEY)?.asString
-                    if(!outputString.isNullOrEmpty() && !panName.isNullOrEmpty()){
+                    // A name the merchant typed is one of the step's inputs, so it is in the line already
+                    val isNameAnInput = kycItem.input.any { it.name == KycStateMachine.PAN_NAME_KEY }
+                    if(!outputString.isNullOrEmpty() && !panName.isNullOrEmpty() && !isNameAnInput){
                         outputString += " \u2022 ${panName.toCapitalise()}"
                     }
                     if(!outputString.isNullOrEmpty()) {
@@ -125,7 +127,9 @@ internal class ItemKycCompletedVM(
         var outputString = ""
         kycItem.input.sortedBy { it.priority }.forEachIndexed { index, it ->
             if(it.type != KycInputTypeEnum.Document.value){
-                val output = kycItem.output.get(it.name)?.asString ?: ""
+                val value = kycItem.output.get(it.name)?.asString ?: ""
+                // A date is stored the way the server takes it; the merchant reads dd-MM-yyyy
+                val output = if (ItemDateInputVM.isDate(it)) ItemDateInputVM.displayOf(it, value) else value
                 if(!output.isNullOrEmpty() && index != 0){
                     outputString += " \u2022 "
                 }

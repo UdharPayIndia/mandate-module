@@ -41,7 +41,11 @@ internal data class InputMeta(
     //Text
     val hint: String?,
     val regex: String?,
-    val error: String?
+    val error: String?,
+    //Date: how the server wants the date sent, e.g. "YYYY-MM-DD"
+    val format: String? = null,
+    //What the input starts with, still editable
+    val default_value: String? = null
 )
 
 @Keep

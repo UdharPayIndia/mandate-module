@@ -92,6 +92,16 @@ internal sealed class KycEvent(name: String? = null) : BaseEvent(name) {
     data class UploadDocumentFailed(
         val message: String
     ) : KycEvent()
+
+    /**
+     * @param selectedDate the date already picked, as yyyy-MM-dd, or empty. The field keeps its
+     * own value, so the pick is handed straight back to it in the same format.
+     */
+    data class DateInputClick(
+        val title: String?,
+        val selectedDate: String,
+        val onDateSelected: (String) -> Unit
+    ) : KycEvent()
     data object ViewBankAccountDetails: KycEvent()
 }
 
@@ -147,6 +157,11 @@ internal sealed class KycUSF : UiSideEffect {
         val allowedExtension: List<String>,
         val sizeLimit: Int?,
         val jsonObject: JsonObject): KycUSF()
+    data class ShowDatePicker(
+        val title: String?,
+        val selectedDate: String,
+        val onDateSelected: (String) -> Unit
+    ): KycUSF()
     data class ShowNonBusinessConfirmationDialog(
         val drawable: Drawable,
         val icon: Drawable,

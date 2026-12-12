@@ -1,5 +1,6 @@
 package com.rocketpay.mandate.feature.kyc.presentation.ui.kyc.view
 
+import com.rocketpay.mandate.common.basemodule.common.presentation.utils.DatePickerUtils
 import android.content.Intent
 import android.os.Bundle
 import android.text.SpannableString
@@ -240,6 +241,9 @@ internal class KycFragment : BaseMainFragment<KycEvent, KycState, KycUSF>(), Ima
                     stateMachine.dispatchEvent(KycEvent.SubmitItem(sideEffect.workFlow, sideEffect.jsonObject))
                 }
             }
+            is KycUSF.ShowDatePicker -> {
+                showDatePicker(sideEffect)
+            }
             is KycUSF.ShowNonBusinessConfirmationDialog -> {
                 vm.kycWorkFlow = sideEffect.kycWorkFlow
                 vm.jsonObject = sideEffect.jsonObject
@@ -254,6 +258,12 @@ internal class KycFragment : BaseMainFragment<KycEvent, KycState, KycUSF>(), Ima
             is KycUSF.ViewBankAccountDetails -> {
                 listener?.onNavigate(BankAccountListFragment.newInstance(null), fragmentTag = BankAccountListScreen.name)
             }
+        }
+    }
+
+    private fun showDatePicker(sideEffect: KycUSF.ShowDatePicker) {
+        DatePickerUtils.showDateOfBirthPicker(requireContext(), sideEffect.selectedDate, sideEffect.title) {
+            sideEffect.onDateSelected(it)
         }
     }
 

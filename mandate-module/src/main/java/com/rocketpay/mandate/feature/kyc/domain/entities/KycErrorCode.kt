@@ -4,6 +4,8 @@ import com.rocketpay.mandate.R
 
 internal sealed class KycErrorCode(val value: String, val title: Int, val message: Int) {
     object BusinessPanMismatchError : KycErrorCode("PAN_BUSINESS_NAME_MISMATCH", R.string.rp_pan_number_does_not_match, R.string.rp_pan_number_does_not_match_with_please_enter_correct_pan_number)
+    object PanNameMismatchError : KycErrorCode("PAN_NAME_MISMATCH", R.string.rp_name_does_not_match_with_name_as_per_pan, R.string.rp_name_does_not_match_with_name_as_per_pan_message)
+    object PanDobMismatchError : KycErrorCode("PAN_DOB_MISMATCH", R.string.rp_date_of_birth_does_not_match_with_date_as_per_pan, R.string.rp_date_of_birth_does_not_match_with_date_as_per_pan_message)
     object PanIncorrectError : KycErrorCode("INVALID_PAN", R.string.rp_pan_details_are_incorrect, R.string.rp_try_with_correct_pan_details)
     object PanVerificationFailedError : KycErrorCode("PAN_DETAILS_TIMEOUT", R.string.rp_unable_to_verify_pan, R.string.rp_we_could_not_verify_pan_details)
     object BankDetailsIncorrectError : KycErrorCode("INVALID_BANK_ACCOUNT", R.string.rp_bank_details_are_incorrect, R.string.rp_try_with_correct_bank_details)
@@ -29,6 +31,8 @@ internal sealed class KycErrorCode(val value: String, val title: Int, val messag
                 "INVALID_OWNER_DETAILS" to OwnerDetailsVerificationError,
                 "KYC_AADHAR_NAME_MISMATCH" to AadhaarMismatchError,
                 "PAN_BUSINESS_NAME_MISMATCH" to BusinessPanMismatchError,
+                "PAN_NAME_MISMATCH" to PanNameMismatchError,
+                "PAN_DOB_MISMATCH" to PanDobMismatchError,
                 "BANK_BUSINESS_NAME_MISMATCH" to BankPanMismatchError,
                 "SDK_BUSINESS_NAME_MISMATCH" to SdkNameMismatchError,
                 "generic_error" to GenericError,

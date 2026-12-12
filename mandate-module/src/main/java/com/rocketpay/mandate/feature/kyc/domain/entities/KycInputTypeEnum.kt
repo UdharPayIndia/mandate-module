@@ -4,6 +4,7 @@ internal sealed class KycInputTypeEnum (val value: String) {
     object MultiChoice : KycInputTypeEnum("multiple_choice")
     object Document : KycInputTypeEnum("document")
     object Text : KycInputTypeEnum("text")
+    object Date : KycInputTypeEnum("date")
 
     companion object {
         val map by lazy {
@@ -11,6 +12,7 @@ internal sealed class KycInputTypeEnum (val value: String) {
                 "multiple_choice" to MultiChoice,
                 "document" to Document,
                 "text" to Text,
+                "date" to Date,
             )
         }
 

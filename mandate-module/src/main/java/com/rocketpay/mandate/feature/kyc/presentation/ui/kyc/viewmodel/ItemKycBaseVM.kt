@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData
 import com.google.gson.JsonObject
 import com.rocketpay.mandate.R
 import com.rocketpay.mandate.feature.kyc.domain.entities.KycInputTypeEnum
+import com.rocketpay.mandate.feature.kyc.domain.entities.KycItemInputMeta
 import com.rocketpay.mandate.feature.kyc.domain.entities.KycItemState
 import com.rocketpay.mandate.feature.kyc.domain.entities.KycStateEnum
 import com.rocketpay.mandate.feature.kyc.domain.entities.KycWorkFlow
@@ -27,7 +28,10 @@ internal abstract class ItemKycBaseVM(
 ): RecyclerViewAdapter.RecyclerViewItemViewModel {
 
     private val dataValidator = DataValidator()
-    private val textInputs = kycItem.input.filter { it.type == KycInputTypeEnum.Text.value }.sortedBy { it.priority }
+    // The inputs the merchant fills in on the card itself: typed text and picked dates
+    private val textInputs = kycItem.input.filter {
+        it.type == KycInputTypeEnum.Text.value || ItemDateInputVM.isDate(it)
+    }.sortedBy { it.priority }
 
     val itemKycCompletedVM = ItemKycCompletedVM(
         kycItem,
@@ -53,12 +57,31 @@ internal abstract class ItemKycBaseVM(
             checkVerifyEnable()
         }
         textInputs.forEach {
-            it.value = kycItem.output.get(it.name)?.asString ?: ""
+            // The card is rebuilt every time the list rebinds it, so only an input nobody has
+            // touched yet takes its starting value; anything typed since is kept
+            if (it.value == null) {
+                it.value = kycItem.output.get(it.name)?.asString ?: getPrefillValue(it)
+            }
         }
         adapter.swapData(textInputs)
         //Set Button Text
         setButtonText()
         checkVerifyEnable()
+    }
+
+    /**
+     * What the server offers as the input's starting value, still editable. Without one, the name
+     * already read off the business proof is offered as the name on the PAN.
+     */
+    private fun getPrefillValue(input: KycItemInputMeta): String {
+        val serverDefault = input.meta?.default_value?.trim().orEmpty()
+        return if (serverDefault.isNotEmpty()) {
+            serverDefault
+        } else if (input.name == KycStateMachine.PAN_NAME_KEY) {
+            ownerName?.trim().orEmpty()
+        } else {
+            ""
+        }
     }
 
     abstract fun getTitleText(): String

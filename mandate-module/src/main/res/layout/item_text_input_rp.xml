@@ -32,7 +32,7 @@
             android:id="@+id/et_pan"
             style="@style/RpMyEditText"
             android:layout_width="match_parent"
-            android:inputType="textCapCharacters"
+            android:inputType="@{vm.inputType}"
             android:text="@{vm.inputText}"
             android:paddingEnd="@dimen/rp_size_40"
             android:onTextChanged="@{(text,a,b,c) -> vm.onTextChanged(text)}" />

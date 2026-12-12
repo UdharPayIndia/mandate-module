@@ -52,6 +52,10 @@ internal class KycStateMachine(
                     noChange()
                 } else {
                     val currentKycItem = getCurrentKycItem(event.kyc)
+                    // A reload hands over fresh inputs. What the merchant had typed is carried
+                    // across, so a failed verification does not empty the form they are about
+                    // to correct
+                    state.kyc?.let { carryTypedValues(from = it, to = event.kyc) }
                     event.kyc.workflow.forEachIndexed { index, item ->
                         if(index !=0){
                             val previousStep = event.kyc.workflow[index - 1]
@@ -84,7 +88,10 @@ internal class KycStateMachine(
                 } else {
                     val kycErrorCode = KycErrorCode.get(event.code)
                     val title = ResourceManager.getInstance().getString(kycErrorCode.title)
-                    val message = event.message
+                    // The backend's wording wins; ours is only for a failure that came without any
+                    val message = event.message.ifEmpty {
+                        ResourceManager.getInstance().getString(kycErrorCode.message)
+                    }
                     next(state.copy(errorCode = event.code), KycUSF.ShowFailed(title, message,
                         ResourceManager.getInstance().getString(R.string.rp_retry),
                         if(state.isSkipJourneyEnabled){
@@ -278,6 +285,20 @@ internal class KycStateMachine(
             is KycEvent.ViewBankAccountDetails -> {
                 next(KycUSF.ViewBankAccountDetails)
             }
+            is KycEvent.DateInputClick -> {
+                next(KycUSF.ShowDatePicker(event.title, event.selectedDate, event.onDateSelected))
+            }
+        }
+    }
+
+    private fun carryTypedValues(from: Kyc, to: Kyc) {
+        to.workflow.forEach { step ->
+            val previousStep = from.workflow.find { it.id == step.id } ?: return@forEach
+            step.input.forEach { input ->
+                if (input.value == null) {
+                    input.value = previousStep.input.find { it.name == input.name }?.value
+                }
+            }
         }
     }
 
@@ -385,6 +406,7 @@ internal class KycStateMachine(
     companion object{
         const val PAN_KEY = "pan"
         const val PAN_NAME_KEY = "pan_name"
+        const val DOB_KEY = "dob"
         const val BUSINESS_OWNER_NAME_KEY = "business_owner_name"
         const val BUSINESS_PROOF_SELECTED = "business_proof_selected"
         const val BUSINESS_REGISTRATION_NUMBER = "reg_no"

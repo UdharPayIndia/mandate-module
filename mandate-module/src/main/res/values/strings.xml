@@ -334,6 +334,7 @@
     <string name="rp_phone_number">Phone Number</string>
     <string name="rp_aadhaar_number">Aadhaar Number</string>
     <string name="rp_pan_number">PAN Number</string>
+    <string name="rp_pan_number_placeholder">PAN number</string>
     <string name="rp_your_business_kyc_is_complete">Your business KYC is complete</string>
     <string name="rp_your_business_kyc_is_under_review">Your business KYC is under review. We will notify you within 24 hours.</string>
     <string name="rp_your_personal_kyc_is_complete">Your personal KYC is complete</string>
@@ -365,6 +366,7 @@
     <string name="rp_frequency_of_collection">Frequency of collection</string>
     <string name="rp_when_do_you_want_to_start_collection">When do you want to start collection?</string>
     <string name="rp_select_a_date">Select a date</string>
+    <string name="rp_select_date_of_birth">Select Date of Birth</string>
     <string name="rp_select_frequency">Select Frequency</string>
     <string name="rp_collection_date">Collection date</string>
     <string name="rp_what_is_upi_auto_pay_nach"><u>What is UPI Autopay, NACH?</u></string>
@@ -507,6 +509,10 @@
     <string name="rp_providing_business_proof_ensures_fast_and_seamless_settlements">Providing business proof ensures fast and seamless settlements. Please provide a business proof document to avoid inconvenience in the future.</string>
     <string name="rp_i_dont_have_a_business">I don’t have a business</string>
     <string name="rp_pan_number_does_not_match">PAN number does not match</string>
+    <string name="rp_name_does_not_match_with_name_as_per_pan">Name does not match with name as per PAN</string>
+    <string name="rp_name_does_not_match_with_name_as_per_pan_message">The name entered does not match with Name as per PAN. Please enter your name as mentioned on your PAN card</string>
+    <string name="rp_date_of_birth_does_not_match_with_date_as_per_pan">Date of Birth does not match with date as per PAN</string>
+    <string name="rp_date_of_birth_does_not_match_with_date_as_per_pan_message">The date of birth entered does not match with date as per PAN. Please enter your Date of Birth as mentioned on your PAN card</string>
     <string name="rp_pan_number_does_not_match_with_please_enter_correct_pan_number">PAN Number does not match with same person. Please enter correct PAN Number</string>
     <string name="rp_file_size_is_too_big">File size is too big</string>
     <string name="rp_please_upload_again_with_the_file_size_less_than">Please upload again with the file size less than %1$d MB</string>
